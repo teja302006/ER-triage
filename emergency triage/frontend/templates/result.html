@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Triage Result</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  </head>
+  <body>
+    <div class="container mt-5">
+      <h1>Prediction Result</h1>
+      <p><strong>Patient:</strong> {{ name }} — Age {{ age }}</p>
+      <p><strong>Symptom score:</strong> {{ symptom_score }} &nbsp; <strong>HR:</strong> {{ heart_rate }}</p>
+
+      <h3>Predicted Priority: <span class="badge bg-danger" style="background-color:#dc3545">{{ predicted }}</span></h3>
+
+      <h4 class="mt-4">Posterior probabilities</h4>
+      <canvas id="probChart" width="400" height="150"></canvas>
+
+      <h4 class="mt-4">Queue metrics (M/M/1 approximation)</h4>
+      <ul>
+        <li>Utilization (rho): {{ metrics.rho }}</li>
+        <li>Average in system (L): {{ metrics.L }}</li>
+        <li>Average in queue (Lq): {{ metrics.Lq }}</li>
+        <li>Average waiting time (W): {{ metrics.W }} time units</li>
+      </ul>
+
+      <h4 class="mt-4">Markov state evolution (first steps)</h4>
+      <pre>{{ markov[:4] }}</pre>
+
+      <a href="/" class="btn btn-secondary mt-3">Back</a>
+      <a href="/patients" class="btn btn-outline-secondary mt-3 ms-2">View Records</a>
+      <a href="/export" class="btn btn-outline-success mt-3 ms-2">Export CSV</a>
+    </div>
+
+    <script>
+      <!-- Posterior JSON embedded safely for JS to parse -->
+    </script>
+    <script id="posterior-json" type="application/json">
+      {{ posterior|tojson }}
+    </script>
+
+    <script>
+      // Parse posterior data and build arrays (works in editor and runtime)
+      const posteriorEl = document.getElementById('posterior-json');
+      let posterior = {};
+      try {
+        if (posteriorEl && posteriorEl.textContent.trim()) posterior = JSON.parse(posteriorEl.textContent);
+      } catch (e) { posterior = {}; }
+      const labels = Object.keys(posterior || {});
+      const data = labels.map(k => Number(posterior[k]) || 0);
+
+      const ctx = document.getElementById('probChart').getContext('2d');
+      new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: labels,
+          datasets: [{
+            label: 'Posterior probability',
+            data: data,
+            backgroundColor: ['#dc3545','#ffc107','#198754']
+          }]
+        },
+        options: {
+          scales: {
+            y: {
+              beginAtZero: true,
+              max: 1
+            }
+          }
+        }
+      });
+    </script>
+  </body>
+</html>
